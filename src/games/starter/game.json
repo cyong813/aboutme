@@ -1,0 +1,10 @@
+{
+  "title": "Lantern Moth",
+  "description": "A tiny starter scene to copy: guide a moth to each drifting light.",
+  "controls": "Move the mouse or drag a finger. To use the arrow keys, click the game first.",
+  "cover": "./cover.svg",
+  "width": 750,
+  "height": 500,
+  "publishedAt": "2026-12-28",
+  "status": "draft"
+}

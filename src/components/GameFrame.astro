@@ -1,0 +1,96 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { withBase } from '../lib/url';
+
+interface Props {
+  game: CollectionEntry<'games'>;
+}
+
+const { game } = Astro.props;
+const { title, controls, description, width, height } = game.data;
+---
+
+<article style={`--w: ${width}; --h: ${height}`}>
+  <div class="bar">
+    <a class="tap" href={withBase('/games/')}><span aria-hidden="true">←</span>&nbsp;All games</a>
+    <button class="tap button quiet" type="button" data-fullscreen hidden>Fullscreen</button>
+  </div>
+  <div
+    class="stage"
+    data-game={game.id}
+    role="application"
+    tabindex="0"
+    aria-label={title}
+    aria-describedby="game-controls"
+  >
+    <p class="note">Loading…</p>
+  </div>
+  <noscript><p>This game needs JavaScript to run.</p></noscript>
+  <h1>{title}</h1>
+  <p>{description}</p>
+  <p class="lede" id="game-controls">{controls}</p>
+</article>
+
+<style>
+  article {
+    /* Room left for the header and toolbar so the whole game is on screen. */
+    --reserve: 10.5rem;
+    width: min(100%, var(--w) * 1px, (100dvh - var(--reserve)) * var(--w) / var(--h));
+    min-width: min(100%, 16rem);
+    margin-inline: auto;
+  }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.75rem; }
+  .bar .button { padding-block: 0.25rem; }
+  .stage {
+    /* Centres whatever the game draws, so games should not centre themselves. */
+    display: grid;
+    place-items: center;
+    width: 100%;
+    aspect-ratio: var(--w) / var(--h);
+    overflow: hidden;
+    border-radius: var(--radius);
+    background: var(--card);
+    /* Dragging plays the game instead of scrolling the page. */
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .stage :global(p) { padding: 1rem; text-align: center; }
+  .stage:fullscreen { border-radius: 0; background: #000; aspect-ratio: auto; width: 100vw; height: 100dvh; }
+  h1 { margin-top: 1.5rem; margin-bottom: 0.5rem; font-size: clamp(1.75rem, 1.4rem + 1.5vw, 2.5rem); }
+
+  /* Phones on their side: give the height to the game; the page scrolls to it. */
+  @media (max-height: 30rem) {
+    article { --reserve: 1.5rem; }
+  }
+</style>
+
+<script>
+  import type { GameModule } from '../games/types';
+  import { mountGame } from '../lib/mountGame';
+
+  const loaders = import.meta.glob<GameModule>('../games/*/index.ts');
+  const stage = document.querySelector<HTMLElement>('[data-game]');
+  const fullscreenButton = document.querySelector<HTMLButtonElement>('[data-fullscreen]');
+
+  if (stage) {
+    // Games often cancel the browser's own focus-on-click, so do it here.
+    stage.addEventListener('pointerdown', () => stage.focus({ preventScroll: true }));
+
+    const cleanup = await mountGame({ slug: stage.dataset.game ?? '', container: stage, loaders });
+    // A page kept for the back button (persisted) must keep its game running.
+    window.addEventListener('pagehide', (event) => {
+      if (!event.persisted) cleanup();
+    });
+
+    if (fullscreenButton && document.fullscreenEnabled && stage.dataset.status === 'ready') {
+      fullscreenButton.hidden = false;
+      fullscreenButton.addEventListener('click', () => {
+        stage.requestFullscreen().then(() => stage.focus()).catch((error) => {
+          console.error('Fullscreen was refused', error);
+          fullscreenButton.hidden = true;
+        });
+      });
+    }
+  }
+</script>

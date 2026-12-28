@@ -1,0 +1,21 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import GameFrame from '../../components/GameFrame.astro';
+import Base from '../../layouts/Base.astro';
+import { loadGames } from '../../lib/loadGames';
+
+export async function getStaticPaths() {
+  const games = await loadGames();
+  return games.map((game) => ({ params: { slug: game.id }, props: { game } }));
+}
+
+interface Props {
+  game: CollectionEntry<'games'>;
+}
+
+const { game } = Astro.props;
+---
+
+<Base title={game.data.title} description={game.data.description}>
+  <GameFrame game={game} />
+</Base>
