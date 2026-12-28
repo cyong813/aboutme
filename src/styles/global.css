@@ -1,0 +1,69 @@
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#f8f3e7, #20241f);
+  --card: light-dark(#fffcf4, #292e28);
+  --ink: light-dark(#2e322c, #ebe6d8);
+  --ink-soft: light-dark(#5c6257, #b3b5a7);
+  --line: light-dark(#ddd5c1, #42493f);
+  --sage: light-dark(#4a664d, #a9c4a5);
+  --on-sage: light-dark(#fffcf4, #20241f);
+  --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --gutter: clamp(1rem, 4vw, 2.5rem);
+  --space: clamp(2rem, 6vw, 4rem);
+  --radius: 0.75rem;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+  line-height: 1.65;
+}
+
+main { flex: 1; width: 100%; padding-block: var(--space); }
+
+.wrap { width: 100%; max-width: 68rem; margin-inline: auto; padding-inline: var(--gutter); }
+
+h1, h2, h3 { font-family: var(--serif); font-weight: 500; line-height: 1.15; margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(2.25rem, 1.6rem + 3vw, 3.75rem); }
+p { margin: 0; overflow-wrap: break-word; }
+
+a { color: var(--sage); text-underline-offset: 0.25em; }
+:focus-visible { outline: 3px solid var(--sage); outline-offset: 3px; border-radius: 4px; }
+
+/* Every standalone link and button is comfortable to tap. */
+.tap { display: inline-flex; align-items: center; min-height: 2.75rem; }
+
+.button {
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.625rem 1.375rem;
+  border: 1px solid var(--sage);
+  border-radius: 999px;
+  background: var(--sage);
+  color: var(--on-sage);
+  font: inherit;
+  font-weight: 500;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.button:hover { filter: brightness(1.08); }
+.button.quiet { background: transparent; color: var(--sage); }
+.button[hidden] { display: none; }
+
+.lede { color: var(--ink-soft); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

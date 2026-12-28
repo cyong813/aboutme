@@ -1,0 +1,70 @@
+---
+import '../styles/global.css';
+import { profile } from '../data/profile';
+import { withBase } from '../lib/url';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const { title, description = `${profile.name}, ${profile.role.toLowerCase()}, and a collection of little games.` } =
+  Astro.props;
+const fullTitle = title ? `${title} | ${profile.name}` : profile.name;
+const url = new URL(Astro.url.pathname, Astro.site);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={url} />
+    <link rel="icon" type="image/svg+xml" href={withBase('/favicon.svg')} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={url} />
+    <meta name="twitter:card" content="summary" />
+  </head>
+  <body>
+    <header class="wrap">
+      <a class="tap name" href={withBase('/')}>{profile.name}</a>
+      <nav aria-label="Main">
+        <a class="tap" href={withBase('/games/')}>Games</a>
+        <a class="tap" href={profile.links.linkedin}>LinkedIn&nbsp;<span aria-hidden="true">↗</span></a>
+      </nav>
+    </header>
+    <main class="wrap"><slot /></main>
+    <footer class="wrap">
+      <a class="tap" href={profile.links.email}>Email</a>
+      <a class="tap" href={profile.links.github}>GitHub</a>
+      <a class="tap" href={profile.links.linkedin}>LinkedIn</a>
+    </footer>
+  </body>
+</html>
+
+<style>
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 1.5rem;
+    padding-top: 0.75rem;
+  }
+  nav { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
+  header a, footer a { color: var(--ink); text-decoration: none; }
+  header a:hover, footer a:hover { text-decoration: underline; }
+  .name { font-family: var(--serif); font-size: 1.125em; }
+  footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 2rem;
+    padding-bottom: 1.5rem;
+  }
+  footer a { color: var(--ink-soft); }
+</style>

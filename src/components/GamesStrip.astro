@@ -1,0 +1,52 @@
+---
+import { withBase } from '../lib/url';
+---
+
+<a class="strip" href={withBase('/games/')}>
+  <svg viewBox="0 0 1000 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <rect class="sky" width="1000" height="300"></rect>
+    <circle class="moon" cx="655" cy="72" r="30"></circle>
+    <g class="star"><circle cx="70" cy="60" r="2.5"></circle><circle cx="560" cy="38" r="2"></circle><circle cx="790" cy="62" r="2.5"></circle><circle cx="915" cy="112" r="2"></circle></g>
+    <path class="hill-back" d="M0 205Q170 130 360 200T720 185T1000 170V300H0Z"></path>
+    <path class="water" d="M0 232H1000V300H0Z"></path>
+    <g class="boat"><path class="sail" d="M500 178V224H462Z"></path><path class="sail" d="M505 190V224H532Z"></path><path class="hull" d="M452 229H542L526 248H468Z"></path></g>
+    <g class="ripple"><path d="M395 262q12-7 24 0t24 0"></path><path d="M560 268q12-7 24 0t24 0"></path><path d="M215 258q12-7 24 0t24 0"></path><path d="M790 256q12-7 24 0t24 0"></path></g>
+    <path class="hill-front" d="M0 262Q130 225 300 300H0ZM1000 246Q820 226 690 300H1000Z"></path>
+  </svg>
+  <span class="label"><span class="title">Little games</span> <span class="arrow" aria-hidden="true">→</span></span>
+</a>
+
+<style>
+  .strip {
+    position: relative;
+    display: block;
+    height: clamp(12rem, 28vw, 18rem);
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    color: var(--ink);
+    text-decoration: none;
+  }
+  svg { display: block; width: 100%; height: 100%; }
+  .label {
+    position: absolute;
+    inset: clamp(1rem, 3vw, 2rem) auto auto clamp(1rem, 3vw, 2rem);
+    font-family: var(--serif);
+    font-size: clamp(1.375rem, 1.1rem + 1.2vw, 2rem);
+    line-height: 1.2;
+  }
+  .strip:hover .title { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.25em; }
+  .arrow { display: inline-block; transition: transform 0.25s ease; }
+  .strip:hover .arrow { transform: translateX(0.25rem); }
+  .sky { fill: light-dark(#e6ead9, #2b363b); }
+  .moon { fill: light-dark(#f6dfa8, #efe2bd); }
+  .star { fill: light-dark(#fffcf4, #cfd6c8); }
+  .hill-back { fill: light-dark(#b9c9ae, #40543f); }
+  .water { fill: light-dark(#a9c3c0, #35505a); }
+  .hill-front { fill: light-dark(#7f9c7c, #2c3e2f); }
+  .sail { fill: light-dark(#fffcf4, #ebe6d8); }
+  .hull { fill: light-dark(#c98f6b, #b47d5c); }
+  .ripple { fill: none; stroke: light-dark(#e6efe9, #6c8a90); stroke-width: 2.5; stroke-linecap: round; }
+  .boat { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 6s ease-in-out infinite alternate; }
+  @keyframes sway { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg) translateY(2px); } }
+</style>

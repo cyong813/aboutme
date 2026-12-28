@@ -1,44 +1,33 @@
 {
   "name": "aboutme",
-  "description": "A simple starter to get up and developing quickly with Gatsby",
-  "version": "2.0.0",
-  "author": "Corinna Yong <corinna.y.813@gmail.com>",
+  "description": "Portfolio and little games by Corinna Yong",
+  "version": "3.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "build:drafts": "INCLUDE_DRAFTS=true astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "test": "vitest run --coverage",
+    "test:e2e": "playwright test"
+  },
   "dependencies": {
-    "@material-ui/core": "^4.9.13",
-    "@material-ui/icons": "^4.9.1",
-    "@material-ui/styles": "^4.11.4",
-    "@mui-treasury/layout": "^4.1.0",
-    "gatsby": "^2.21.21",
-    "gatsby-plugin-material-ui": "^2.1.8",
-    "prop-types": "^15.7.2",
-    "react": "^16.12.0",
-    "react-dom": "^16.12.0",
-    "react-helmet": "^6.0.0",
-    "styled-components": "^5.1.0"
+    "astro": "^7.5.2",
+    "phaser": "^4.3.0"
   },
   "devDependencies": {
-    "gh-pages": "^3.2.3",
-    "prettier": "2.0.5"
-  },
-  "keywords": [
-    "gatsby"
-  ],
-  "license": "MIT",
-  "scripts": {
-    "build": "gatsby build",
-    "develop": "gatsby develop",
-    "deploy": "gatsby build --prefix-paths && gh-pages -d public",
-    "format": "prettier --write \"**/*.{js,jsx,json,md}\"",
-    "start": "npm run develop",
-    "serve": "gatsby serve",
-    "clean": "gatsby clean",
-    "test": "echo \"Write tests! -> https://gatsby.dev/unit-testing\" && exit 1"
-  },
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/gatsbyjs/gatsby-starter-default"
-  },
-  "bugs": {
-    "url": "https://github.com/gatsbyjs/gatsby/issues"
+    "@astrojs/check": "^0.9.12",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^24.19.5",
+    "@vitest/coverage-v8": "^5.1.2",
+    "jsdom": "^31.3.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
   }
 }
