@@ -1,0 +1,10 @@
+{
+  "title": "Huddle",
+  "description": "A little snow bird gathers its scattered flock before nightfall.",
+  "controls": "Hold to flutter up, let go to glide. Use a mouse, a finger, or click the game and hold the space bar.",
+  "cover": "./cover.png",
+  "width": 750,
+  "height": 500,
+  "publishedAt": "2026-12-28",
+  "status": "draft"
+}
