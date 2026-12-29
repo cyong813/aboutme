@@ -57,6 +57,7 @@ export class HuddleScene extends Phaser.Scene {
   private leaderX = LEADER_X.alone;
   private ending?: { plan: Ending; seconds: number; stage: EndingStage; pan: number };
   private waitForRelease = false;
+  private justPressed = false; // catches a tap that starts and ends between two frames
   private readonly calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   constructor(private readonly onStatus: (status: Status) => void, private readonly startX = 0) {
@@ -83,11 +84,17 @@ export class HuddleScene extends Phaser.Scene {
     this.message = this.addText(84, 25);
     this.hint = this.addText(124, 17);
     this.space = this.input.keyboard?.addKey('SPACE');
+    const notePress = () => {
+      this.justPressed = true;
+    };
+    this.input.on('pointerdown', notePress);
+    this.space?.on('down', notePress);
     this.begin();
   }
 
   update(_time: number, delta: number): void {
     const holding = this.isHolding();
+    this.justPressed = false;
     if (!holding) this.waitForRelease = false;
     const pressing = holding && !this.waitForRelease;
     const seconds = Math.min(delta, 50) / 1000;
@@ -183,7 +190,7 @@ export class HuddleScene extends Phaser.Scene {
   }
 
   private isHolding(): boolean {
-    return this.input.activePointer.isDown || Boolean(this.space?.isDown);
+    return this.justPressed || this.input.activePointer.isDown || Boolean(this.space?.isDown);
   }
 
   private createBird(x: number, y: number, seed: number): Phaser.GameObjects.Sprite {

@@ -1,7 +1,12 @@
 import Phaser from 'phaser';
 import type { Cleanup } from '../types';
 import { JOURNEY_LENGTH } from './journey';
+import { soundFor, type Moment } from './mix';
 import { GAME_HEIGHT, GAME_WIDTH, HuddleScene, SHARPNESS } from './scene';
+import { createSoundButton } from './soundButton';
+import { Soundtrack } from './soundtrack';
+
+const UNLOCKING_EVENTS = ['pointerdown', 'pointerup', 'keydown'] as const;
 
 /** While developing, add ?at=12000 to the address to start partway through the journey. */
 function startingPoint(): number {
@@ -19,10 +24,44 @@ function createAnnouncer(container: HTMLElement): HTMLElement {
   return announcer;
 }
 
+/** Connects the soundtrack to the page: first press, mute button, and switching tabs. */
+function addSound(container: HTMLElement) {
+  const soundtrack = new Soundtrack((state) => {
+    container.dataset.sound = state;
+  });
+  const button = createSoundButton((muted) => soundtrack.setMuted(muted));
+  container.append(button);
+
+  const unlock = () => soundtrack.unlock();
+  const onVisibility = () => (document.hidden ? soundtrack.pause() : soundtrack.resume());
+  // Touch screens only count the end of a tap as permission to play sound.
+  UNLOCKING_EVENTS.forEach((type) => container.addEventListener(type, unlock));
+  document.addEventListener('visibilitychange', onVisibility);
+
+  let before: Moment = { phase: 'perched', flock: 0 };
+  return {
+    update(now: Moment) {
+      soundtrack.update(now);
+      const sound = soundFor(before, now);
+      if (sound === 'chirp') soundtrack.chirp(now.flock);
+      if (sound === 'puff') soundtrack.puff();
+      before = now;
+    },
+    destroy() {
+      UNLOCKING_EVENTS.forEach((type) => container.removeEventListener(type, unlock));
+      document.removeEventListener('visibilitychange', onVisibility);
+      soundtrack.destroy();
+      button.remove();
+    },
+  };
+}
+
 export function mount(container: HTMLElement): Cleanup {
   const announcer = createAnnouncer(container);
+  const sound = addSound(container);
   const scene = new HuddleScene(({ phase, flock, message }) => {
     announcer.textContent = message;
+    sound.update({ phase, flock });
     container.dataset.phase = phase;
     container.dataset.flock = String(flock);
   }, startingPoint());
@@ -33,6 +72,7 @@ export function mount(container: HTMLElement): Cleanup {
     height: GAME_HEIGHT * SHARPNESS,
     backgroundColor: '#b4c6d8',
     banner: false,
+    audio: { noAudio: true }, // the soundtrack handles its own sound
     // The page already centres the canvas.
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.NO_CENTER },
     // Listen on the game, not the whole window, so the page keeps its own keys.
@@ -46,6 +86,8 @@ export function mount(container: HTMLElement): Cleanup {
 
   return () => {
     container.removeEventListener('blur', releaseKeys);
+    sound.destroy();
+    announcer.remove();
     game.destroy(true);
   };
 }
