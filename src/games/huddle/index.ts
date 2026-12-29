@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import type { Cleanup } from '../types';
 import { JOURNEY_LENGTH } from './journey';
 import { soundFor, type Moment } from './mix';
-import { GAME_HEIGHT, GAME_WIDTH, HuddleScene, SHARPNESS } from './scene';
+import { GAME_HEIGHT, GAME_WIDTH, HuddleScene, SHARPNESS, type Status } from './scene';
 import { createSoundButton } from './soundButton';
 import { Soundtrack } from './soundtrack';
 
@@ -56,15 +56,20 @@ function addSound(container: HTMLElement) {
   };
 }
 
-export function mount(container: HTMLElement): Cleanup {
+export async function mount(container: HTMLElement): Promise<Cleanup> {
   const announcer = createAnnouncer(container);
   const sound = addSound(container);
-  const scene = new HuddleScene(({ phase, flock, message }) => {
+  let onLoaded: (error?: Error) => void = () => {};
+  const loading = new Promise<void>((resolve, reject) => {
+    onLoaded = (error) => (error ? reject(error) : resolve());
+  });
+  const onStatus = ({ phase, flock, message }: Status) => {
     announcer.textContent = message;
     sound.update({ phase, flock });
     container.dataset.phase = phase;
     container.dataset.flock = String(flock);
-  }, startingPoint());
+  };
+  const scene = new HuddleScene(onStatus, onLoaded, startingPoint());
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent: container,
@@ -72,6 +77,7 @@ export function mount(container: HTMLElement): Cleanup {
     height: GAME_HEIGHT * SHARPNESS,
     backgroundColor: '#b4c6d8',
     banner: false,
+    disableContextMenu: true, // the menu would hide the end of a press
     audio: { noAudio: true }, // the soundtrack handles its own sound
     // The page already centres the canvas.
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.NO_CENTER },
@@ -84,10 +90,18 @@ export function mount(container: HTMLElement): Cleanup {
   const releaseKeys = () => scene.input?.keyboard?.resetKeys();
   container.addEventListener('blur', releaseKeys);
 
-  return () => {
+  const cleanup = () => {
     container.removeEventListener('blur', releaseKeys);
     sound.destroy();
     announcer.remove();
     game.destroy(true);
   };
+
+  try {
+    await loading;
+    return cleanup;
+  } catch (error) {
+    cleanup();
+    throw error;
+  }
 }

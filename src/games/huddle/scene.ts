@@ -5,6 +5,7 @@ import { lightAt, mixColors, Sky } from './daylight';
 import { createEnding, endingAt, endingMessage, HOME, panAt, type Ending, type EndingStage } from './ending';
 import { CLUMPS } from './hazards';
 import { FRIENDS, JOURNEY_LENGTH, START_HEIGHT, TUNING } from './journey';
+import { Press } from './press';
 import { addGlow, addLandscape, Woods } from './scenery';
 import { addPuff, ClumpView, GustView, Snowfall } from './weather';
 import { createWorld, flockPositions, stepWorld, waitingPosition, type World } from './world';
@@ -33,7 +34,7 @@ const ANIMATIONS = [
 ] as const;
 type AnimationKey = (typeof ANIMATIONS)[number]['key'];
 
-interface Status {
+export interface Status {
   phase: World['phase'] | EndingStage;
   flock: number;
   message: string; // the words on screen, for people who can't see them
@@ -53,14 +54,17 @@ export class HuddleScene extends Phaser.Scene {
   private glow!: Phaser.GameObjects.Image;
   private message!: Phaser.GameObjects.Text;
   private hint!: Phaser.GameObjects.Text;
-  private space?: Phaser.Input.Keyboard.Key;
+  private press?: Press; // set once the scene is ready to play
   private leaderX = LEADER_X.alone;
   private ending?: { plan: Ending; seconds: number; stage: EndingStage; pan: number };
   private waitForRelease = false;
-  private justPressed = false; // catches a tap that starts and ends between two frames
   private readonly calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  constructor(private readonly onStatus: (status: Status) => void, private readonly startX = 0) {
+  constructor(
+    private readonly onStatus: (status: Status) => void,
+    private readonly onLoaded: (error?: Error) => void,
+    private readonly startX = 0,
+  ) {
     super('huddle');
     this.world = createWorld(startX);
   }
@@ -70,6 +74,10 @@ export class HuddleScene extends Phaser.Scene {
   }
 
   create(): void {
+    if (!this.textures.exists('birds')) {
+      this.onLoaded(new Error('The bird pictures could not be loaded'));
+      return;
+    }
     this.cameras.main.setZoom(SHARPNESS).centerOn(GAME_WIDTH / 2, GAME_HEIGHT / 2);
     ANIMATIONS.forEach(({ key, frames, frameRate }) => {
       if (this.anims.exists(key)) return;
@@ -83,18 +91,14 @@ export class HuddleScene extends Phaser.Scene {
 
     this.message = this.addText(84, 25);
     this.hint = this.addText(124, 17);
-    this.space = this.input.keyboard?.addKey('SPACE');
-    const notePress = () => {
-      this.justPressed = true;
-    };
-    this.input.on('pointerdown', notePress);
-    this.space?.on('down', notePress);
+    this.press = new Press(this);
     this.begin();
+    this.onLoaded();
   }
 
   update(_time: number, delta: number): void {
-    const holding = this.isHolding();
-    this.justPressed = false;
+    if (!this.press) return;
+    const holding = this.press.read();
     if (!holding) this.waitForRelease = false;
     const pressing = holding && !this.waitForRelease;
     const seconds = Math.min(delta, 50) / 1000;
@@ -137,6 +141,7 @@ export class HuddleScene extends Phaser.Scene {
   private startEnding(): void {
     const plan = createEnding(this.world);
     this.ending = { plan, seconds: 0, stage: 'landing', pan: this.leaderX - this.world.x - (GAME_WIDTH / 2 - HOME.x) };
+    this.waitForRelease = true; // still holding from the flight is not a wish to fly again
     this.tweens.killTweensOf([this.message, ...this.friends]);
     this.message.setAlpha(0);
     // Birds nearer the middle sit behind, so every face in the row can be seen.
@@ -187,10 +192,6 @@ export class HuddleScene extends Phaser.Scene {
       .text(GAME_WIDTH / 2, y, '', { fontFamily: FONT, fontSize: `${size}px`, color: TEXT_COLOR.day, align: 'center', lineSpacing: 6 })
       .setOrigin(0.5, size > 20 ? 0.5 : 0)
       .setResolution(SHARPNESS);
-  }
-
-  private isHolding(): boolean {
-    return this.justPressed || this.input.activePointer.isDown || Boolean(this.space?.isDown);
   }
 
   private createBird(x: number, y: number, seed: number): Phaser.GameObjects.Sprite {

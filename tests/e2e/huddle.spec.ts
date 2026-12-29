@@ -89,3 +89,52 @@ test('still plays when the music cannot be downloaded', async ({ page }) => {
   await expect(stage).toHaveAttribute('data-phase', 'flying');
   await expect(stage).toHaveAttribute('data-sound', 'unavailable');
 });
+
+/** Long enough for the game to notice a press, were it going to. */
+const aFewFrames = (page: Page) => page.waitForTimeout(300);
+
+test('clicking mute leaves the bird alone and hands the keys back to the game', async ({ page }) => {
+  const stage = await openHuddle(page);
+  await stage.getByRole('button', { name: 'Mute sound' }).click({ delay: 100 });
+  await aFewFrames(page);
+  await expect(stage).toHaveAttribute('data-phase', 'perched');
+  await page.keyboard.down('Space');
+  await expect(stage).toHaveAttribute('data-phase', 'flying');
+  await page.keyboard.up('Space');
+  await expect(stage.getByRole('button', { name: 'Turn sound on' })).toBeVisible();
+});
+
+test('presses elsewhere on the page do not fly the bird', async ({ page }) => {
+  const stage = await openHuddle(page);
+  await page.getByRole('heading', { name: 'Huddle' }).click({ delay: 100 });
+  await aFewFrames(page);
+  await expect(stage).toHaveAttribute('data-phase', 'perched');
+});
+
+test('a right-click does not fly the bird', async ({ page }) => {
+  const stage = await openHuddle(page);
+  await stage.click({ button: 'right', delay: 100 });
+  await aFewFrames(page);
+  await expect(stage).toHaveAttribute('data-phase', 'perched');
+});
+
+test('says so when the pictures cannot be downloaded', async ({ page }) => {
+  await page.route(/birds[^/]*\.png$/, (route) => route.abort());
+  await page.goto(`${DRAFTS_URL}games/huddle/`);
+  await expect(page.getByRole('alert')).toContainText('couldn’t start');
+});
+
+test.describe('on a touch screen', () => {
+  test.use({ hasTouch: true });
+
+  test('a tap on mute only mutes, and a tap on the game flies', async ({ page }) => {
+    const stage = await openHuddle(page);
+    await stage.getByRole('button', { name: 'Mute sound' }).tap();
+    await expect(stage.getByRole('button', { name: 'Turn sound on' })).toBeVisible();
+    await aFewFrames(page);
+    await expect(stage).toHaveAttribute('data-phase', 'perched');
+    await stage.tap();
+    await expect(stage).toHaveAttribute('data-phase', 'flying');
+    await expect(stage).toHaveAttribute('data-sound', 'playing');
+  });
+});

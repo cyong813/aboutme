@@ -38,10 +38,12 @@ export function createSoundButton(onChange: (muted: boolean) => void): HTMLButto
     onChange(muted);
   };
 
-  button.addEventListener('click', () => {
+  button.addEventListener('click', (event) => {
     muted = !muted;
     saveMuted(muted);
     show();
+    // After a mouse click or tap, the space bar should go back to flying. Keyboard users stay on the button.
+    if (event.detail > 0) button.parentElement?.focus({ preventScroll: true });
   });
   // Otherwise the space bar would flap the bird instead of pressing the button.
   ['keydown', 'keyup', 'pointerdown'].forEach((type) => button.addEventListener(type, (event) => event.stopPropagation()));
