@@ -4,8 +4,8 @@ import { flockPositions, type World } from './world';
 /** The middle of the long branch where everyone spends the night. */
 export const HOME: Point = { x: JOURNEY_LENGTH + 560, y: 292 };
 
-const LOOSE = 50; // gap between birds as they land
-const SNUG = 37; // gap once they have shuffled together
+const LOOSE = 43; // gap between birds as they land
+const SNUG = 32; // gap once they have shuffled together
 const LEADER_LANDS = 3.6; // all times are in seconds
 const FIRST_FRIEND_LANDS = 4.2;
 const BETWEEN_LANDINGS = 0.42;

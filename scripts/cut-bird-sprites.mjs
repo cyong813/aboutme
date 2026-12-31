@@ -3,7 +3,8 @@
 //
 //   node scripts/cut-bird-sprites.mjs "path/to/sheet.png" src/games/huddle/birds.png
 //
-// Rows: idle, walk, hop, fly.
+// Rows: idle, walk, hop, fly, then one extra frame: asleep.
+// Blinking eyes are turned from an "n" into a "u". The sleeping bird keeps the drawn eye.
 import sharp from 'sharp';
 
 const GRID = 4;
@@ -13,6 +14,9 @@ const EYE_IN_FLIGHT = { x: 152, y: 72 }; // keeps the body still while the wings
 const PAPER = 254;
 const PAPER_CUTOFF = 249; // the darkest channel of a pixel that still counts as background
 const EDGE = 2; // soft pixels around each bird
+const BLINKS = [2, 6]; // frames with a closed eye
+const ASLEEP = 2; // the frame to copy, before its eye is changed
+const EYE_MARGIN = 5; // enough to take in the soft edge of the eye's line
 
 const [input, output] = process.argv.slice(2);
 if (!input || !output) {
@@ -88,6 +92,7 @@ function measure(pixels, column, row) {
   const cell = width / GRID;
   const box = { left: width, top: height, right: 0, bottom: 0 };
   const eye = { x: 0, y: 0, count: 0 };
+  const eyeBox = { left: width, top: height, right: 0, bottom: 0 };
   for (let y = Math.floor(row * cell); y < Math.floor((row + 1) * cell); y++) {
     for (let x = Math.floor(column * cell); x < Math.floor((column + 1) * cell); x++) {
       const i = (y * width + x) * 4;
@@ -100,32 +105,72 @@ function measure(pixels, column, row) {
         eye.x += x;
         eye.y += y;
         eye.count += 1;
+        eyeBox.left = Math.min(eyeBox.left, x);
+        eyeBox.right = Math.max(eyeBox.right, x);
+        eyeBox.top = Math.min(eyeBox.top, y);
+        eyeBox.bottom = Math.max(eyeBox.bottom, y);
       }
     }
   }
-  return { box, eye: { x: Math.round(eye.x / eye.count), y: Math.round(eye.y / eye.count) } };
+  return { box, eyeBox, eye: { x: Math.round(eye.x / eye.count), y: Math.round(eye.y / eye.count) } };
 }
 
-const pixels = cutOut();
-const cutout = await sharp(pixels, { raw: { width, height, channels: 4 } }).png().toBuffer();
-const frames = await Promise.all(
-  Array.from({ length: GRID * GRID }, async (_, index) => {
-    const column = index % GRID;
-    const row = Math.floor(index / GRID);
-    const { box, eye } = measure(pixels, column, row);
-    const size = { width: box.right - box.left + 3, height: box.bottom - box.top + 3 };
-    const flying = row === GRID - 1;
-    const left = flying ? EYE_IN_FLIGHT.x - (eye.x - box.left) : Math.round((CELL.width - size.width) / 2);
-    const top = flying ? EYE_IN_FLIGHT.y - (eye.y - box.top) : CELL.height - FOOT_GAP - size.height;
-    if (left < 0 || top < 0 || left + size.width > CELL.width || top + size.height > CELL.height) {
-      throw new Error(`Frame ${index} does not fit its cell: ${JSON.stringify({ left, top, ...size })}`);
-    }
-    const image = await sharp(cutout).extract({ left: box.left - 1, top: box.top - 1, ...size }).toBuffer();
-    return { input: image, left: column * CELL.width + left, top: row * CELL.height + top };
-  }),
-);
+/** Turns a closed eye upside down where it is, leaving the feathers around it alone. */
+function flipEye(pixels, frame) {
+  const { eyeBox } = measure(pixels, frame % GRID, Math.floor(frame / GRID));
+  const [left, right] = [eyeBox.left - EYE_MARGIN, eyeBox.right + EYE_MARGIN];
+  const [top, bottom] = [eyeBox.top - EYE_MARGIN, eyeBox.bottom + EYE_MARGIN];
+  const at = (x, y, channel) => pixels[(y * width + x) * 4 + channel];
+  // The feathers under the eye, guessed by blending from one side of the box to the other.
+  const feather = (x, y, channel) => {
+    const t = (x - left) / (right - left);
+    return at(left, y, channel) * (1 - t) + at(right, y, channel) * t;
+  };
+  const strokeAt = (x, y) => (feather(x, y, 0) - at(x, y, 0)) / feather(x, y, 0);
+  const rows = Array.from({ length: bottom - top + 1 }, (_, row) => top + row);
+  const columns = Array.from({ length: right - left + 1 }, (_, column) => left + column);
+  const strongest = Math.max(...rows.flatMap((y) => columns.map((x) => strokeAt(x, y))));
+  const [inkX, inkY] = rows.flatMap((y) => columns.map((x) => [x, y])).find(([x, y]) => strokeAt(x, y) === strongest);
 
-await sharp({ create: { width: CELL.width * GRID, height: CELL.height * GRID, channels: 4, background: '#0000' } })
+  const flipped = Buffer.from(pixels);
+  rows.forEach((y, row) => {
+    columns.forEach((x) => {
+      const stroke = Math.min(1, Math.max(0, strokeAt(x, rows[rows.length - 1 - row]) / strongest));
+      [0, 1, 2].forEach((channel) => {
+        flipped[(y * width + x) * 4 + channel] = Math.round(feather(x, y, channel) * (1 - stroke) + at(inkX, inkY, channel) * stroke);
+      });
+    });
+  });
+  return flipped;
+}
+
+/** Cuts out one bird and works out where it goes in its cell. */
+async function cutFrame(pixels, index, cell = index) {
+  const column = index % GRID;
+  const row = Math.floor(index / GRID);
+  const { box, eye } = measure(pixels, column, row);
+  const size = { width: box.right - box.left + 3, height: box.bottom - box.top + 3 };
+  const flying = row === GRID - 1;
+  const left = flying ? EYE_IN_FLIGHT.x - (eye.x - box.left) : Math.round((CELL.width - size.width) / 2);
+  const top = flying ? EYE_IN_FLIGHT.y - (eye.y - box.top) : CELL.height - FOOT_GAP - size.height;
+  if (left < 0 || top < 0 || left + size.width > CELL.width || top + size.height > CELL.height) {
+    throw new Error(`Frame ${index} does not fit its cell: ${JSON.stringify({ left, top, ...size })}`);
+  }
+  const image = await sharp(pixels, { raw: { width, height, channels: 4 } })
+    .extract({ left: box.left - 1, top: box.top - 1, ...size })
+    .png()
+    .toBuffer();
+  return { input: image, left: (cell % GRID) * CELL.width + left, top: Math.floor(cell / GRID) * CELL.height + top };
+}
+
+const drawn = cutOut();
+const blinking = BLINKS.reduce(flipEye, drawn);
+const frames = await Promise.all([
+  ...Array.from({ length: GRID * GRID }, (_, index) => cutFrame(blinking, index)),
+  cutFrame(drawn, ASLEEP, GRID * GRID),
+]);
+
+await sharp({ create: { width: CELL.width * GRID, height: CELL.height * (GRID + 1), channels: 4, background: '#0000' } })
   .composite(frames)
   .png({ compressionLevel: 9 })
   .toFile(output);

@@ -7,9 +7,9 @@ export const TUNING = {
   maxFall: 170,
   maxRise: 190,
   ceiling: 50,
-  ground: 412,
+  ground: 416,
   reach: 62, // how close you must fly to a friend
-  spacing: 41, // gap between birds in the line
+  spacing: 36, // gap between birds in the line
   settle: 2.6, // how quickly a new friend falls into line
 } as const;
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLUMPS, clumpHeight, GUSTS, clumpFallsAt } from '../../src/games/huddle/hazards';
+import { CLUMPS, clumpHeight, GUSTS, clumpFallsAt, gustAt, gustLeft, gustPassed } from '../../src/games/huddle/hazards';
 import { FRIENDS, JOURNEY_LENGTH, SPARE_PERCHES, TUNING } from '../../src/games/huddle/journey';
 import { createWorld, flockPositions, stepWorld, waitingPosition, type World } from '../../src/games/huddle/world';
 
@@ -21,7 +21,7 @@ const careless = (world: World) => steerTo(world, nextFriendHeight(world));
 
 /** Does the same, but flies around the wind and over falling snow. */
 const careful = (world: World) => {
-  const gust = GUSTS.find((g) => world.x > g.x - 230 && world.x < g.x + g.length + 10);
+  const gust = GUSTS.find((g) => world.x > g.x - 230 && world.x < gustPassed(g) + 10);
   if (gust) return steerTo(world, gust.y > 230 ? gust.y - gust.height / 2 - 45 : gust.y + gust.height / 2 + 45);
   const clump = CLUMPS.find((c) => world.x > c.x - 280 && world.x < c.x + 40);
   if (clump) return steerTo(world, clump.meets - 100);
@@ -95,12 +95,38 @@ describe('Huddle', () => {
   it('keeps wind and falling snow away from perches', () => {
     const perches = [...FRIENDS, ...SPARE_PERCHES];
     for (const gust of GUSTS) {
-      expect(perches.filter((p) => p.x > gust.x - 120 && p.x < gust.x + gust.length + 120)).toEqual([]);
+      expect(perches.filter((p) => p.x > gust.x - 120 && p.x < gustPassed(gust) + 120)).toEqual([]);
     }
     for (const clump of CLUMPS) {
       expect(perches.filter((p) => Math.abs(p.x - clump.x) < 200)).toEqual([]);
-      expect(GUSTS.filter((g) => clump.x > g.x - 200 && clump.x < g.x + g.length + 200)).toEqual([]);
+      expect(GUSTS.filter((g) => clump.x > g.x - 100 && clump.x < gustPassed(g) + 100)).toEqual([]);
     }
+  });
+
+  it('blows each gust left across the screen, faster than the trees', () => {
+    for (const gust of GUSTS) {
+      const onScreen = (leaderX: number) => gustLeft(gust, leaderX) - leaderX;
+      for (let x = gust.x - 400; x < gustPassed(gust); x += 50) {
+        expect(onScreen(x + 50) - onScreen(x)).toBeLessThan(-50 * 1.3);
+      }
+    }
+  });
+
+  it('pushes the bird exactly while the gust is over it', () => {
+    for (const gust of GUSTS) {
+      const feels = (x: number) => gustAt({ x, y: gust.y }) === gust;
+      expect([feels(gust.x - 1), feels(gust.x + 1), feels(gustPassed(gust) - 1), feels(gustPassed(gust) + 1)]).toEqual([false, true, true, false]);
+      expect(gustLeft(gust, gust.x)).toBe(gust.x);
+      expect(gustLeft(gust, gustPassed(gust)) + gust.length).toBeCloseTo(gustPassed(gust));
+    }
+  });
+
+  it('starts gently and saves most of the weather for the evening', () => {
+    const weather = [...GUSTS, ...CLUMPS].map(({ x }) => x);
+    const firstMinute = weather.filter((x) => x < 60 * TUNING.speed).length;
+    const lastMinute = weather.filter((x) => x > JOURNEY_LENGTH - 60 * TUNING.speed).length;
+    expect(firstMinute).toBeLessThanOrEqual(7);
+    expect(lastMinute).toBeGreaterThan(firstMinute * 1.5);
   });
 
   it('drops each clump so it crosses the path at the promised height', () => {

@@ -1,10 +1,10 @@
 import Phaser from 'phaser';
-import { CLUMP_START, clumpHeight, GUSTS, isShaking, type Clump, type Gust } from './hazards';
+import { CLUMP_START, clumpHeight, gustLeft, GUSTS, isShaking, type Clump, type Gust } from './hazards';
 import { TUNING, type Point } from './journey';
 
 const FLAKES = 150;
 const LIGHT_SNOW = 0.3; // share of the flakes falling at the start of the journey
-const STREAKS = 26;
+const STREAKS = 36;
 const STREAK_SPEED = 330;
 
 /** Snow in the air. It thickens as the journey goes on. */
@@ -46,23 +46,23 @@ export class GustView {
 
   update(leaderX: number, screenWidth: number, time: number): void {
     this.graphics.clear();
-    GUSTS.filter((gust) => gust.x < leaderX + screenWidth && gust.x + gust.length > leaderX - screenWidth).forEach((gust) =>
-      this.drawGust(gust, time),
-    );
+    GUSTS.map((gust) => ({ gust, start: gustLeft(gust, leaderX) }))
+      .filter(({ gust, start }) => start < leaderX + screenWidth && start + gust.length > leaderX - screenWidth)
+      .forEach(({ gust, start }) => this.drawGust(gust, start, time));
   }
 
-  private drawGust(gust: Gust, time: number): void {
+  private drawGust(gust: Gust, start: number, time: number): void {
     const g = this.graphics;
     // A few overlapping layers give the ribbon a soft edge.
     [1, 0.8, 0.6, 0.4].forEach((size) => {
-      g.fillStyle(0xffffff, 0.035).fillEllipse(gust.x + gust.length / 2, gust.y, gust.length * (0.7 + size * 0.4), gust.height * size);
+      g.fillStyle(0xffffff, 0.035).fillEllipse(start + gust.length / 2, gust.y, gust.length * (0.7 + size * 0.4), gust.height * size);
     });
     for (let i = 0; i < STREAKS; i++) {
       const length = 46 + ((i * 37) % 60);
       const room = gust.length - length;
       const travelled = (time / 1000) * STREAK_SPEED * (0.75 + (i % 5) * 0.12) + i * 97;
       const along = (travelled % room) / room;
-      const left = gust.x + room * (1 - along);
+      const left = start + room * (1 - along);
       const y = gust.y + (((i * 0.618) % 1) - 0.5) * gust.height * 0.86;
       const slope = Math.sign(gust.push) * 9;
       g.lineStyle(i % 3 === 0 ? 3 : 2, 0xffffff, 0.75 * Math.sin(along * Math.PI));

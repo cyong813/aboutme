@@ -16,12 +16,12 @@ export const GAME_HEIGHT = 500;
 /** The canvas is drawn at twice the game's size so it looks sharp when scaled up. */
 export const SHARPNESS = 2;
 
-const BIRD_SCALE = 0.35;
-const FEET = 27; // from the middle of a bird down to its feet
-const LEADER_X = { alone: 230, perFollower: 22 };
+const BIRD_SCALE = 0.3;
+const FEET = 77 * BIRD_SCALE; // from the middle of a bird down to its feet
+const LEADER_X = { alone: 230, perFollower: 18 };
 const RESTART_DELAY = 1.2; // seconds after everyone is asleep
 const FONT = 'Iowan Old Style, Palatino, Georgia, serif';
-const TURN_SHIFT = 17; // the body is off-centre in its frame, so turning around needs a nudge
+const TURN_SHIFT = 49 * BIRD_SCALE; // the body is off-centre in its frame, so turning around needs a nudge
 const TEXT_COLOR = { day: '#33415a', night: '#f3f6fc' };
 const BIRD_GLOW = 0.55; // how much of the evening light the birds ignore, so they stay easy to see
 
@@ -30,7 +30,7 @@ const ANIMATIONS = [
   { key: 'walk', frames: [4, 5, 6, 7], frameRate: 8 },
   { key: 'glide', frames: [13, 13, 13, 12, 13, 14], frameRate: 7 },
   { key: 'flap', frames: [12, 13, 14, 15], frameRate: 18 },
-  { key: 'sleep', frames: [2], frameRate: 1 },
+  { key: 'sleep', frames: [16], frameRate: 1 },
 ] as const;
 type AnimationKey = (typeof ANIMATIONS)[number]['key'];
 

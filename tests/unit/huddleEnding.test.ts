@@ -47,7 +47,7 @@ describe.each([0, 1, 4, FRIENDS.length])('Huddle ending with %i friends', (frien
     expect(asleep.stage).toBe('asleep');
     expect(asleep.birds.every((bird) => bird.pose === 'sleep' && bird.y === HOME.y)).toBe(true);
     expect(Math.abs((xs[0] + xs[xs.length - 1]) / 2 - HOME.x)).toBeLessThan(1);
-    xs.slice(1).forEach((x, i) => expect(x - xs[i]).toBeCloseTo(37));
+    xs.slice(1).forEach((x, i) => expect(x - xs[i]).toBeCloseTo(32));
   });
 
   it('turns everyone toward the middle', () => {
